@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 아바타 생성 | Agentopia</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #000;
+            color: #fff;
+            min-height: 100vh;
+        }
+        .header {
+            text-align: center;
+            padding: 30px 20px;
+        }
+        h1 {
+            font-size: 36px;
+            background: linear-gradient(135deg, #00ff88, #00cc6a);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .type-badge {
+            display: inline-block;
+            background: rgba(0,255,136,0.2);
+            color: #00ff88;
+            padding: 8px 20px;
+            border-radius: 100px;
+            font-size: 14px;
+            margin-top: 10px;
+        }
+        .main {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .preview-area {
+            background: rgba(255,255,255,0.03);
+            border-radius: 20px;
+            min-height: 500px;
+            position: relative;
+        }
+        #canvas-container {
+            width: 100%;
+            height: 500px;
+            border-radius: 20px;
+        }
+        .controls-area {
+            padding: 20px;
+        }
+        .ai-status {
+            background: rgba(0,255,136,0.1);
+            border: 1px solid rgba(0,255,136,0.3);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        .ai-status h3 {
+            color: #00ff88;
+            margin-bottom: 10px;
+        }
+        .ai-thinking {
+            color: #888;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+        .trait-list {
+            margin-top: 15px;
+        }
+        .trait {
+            display: inline-block;
+            background: rgba(255,255,255,0.1);
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            margin: 4px;
+        }
+        .btn {
+            width: 100%;
+            padding: 16px;
+            font-size: 16px;
+            background: linear-gradient(135deg, #00ff88, #00cc6a);
+            color: #000;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+        .btn-secondary {
+            background: transparent;
+            color: #fff;
+            border: 2px solid #333;
+        }
+        @media (max-width: 768px) {
+            .main { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Agentopia</h1>
+        <div class="type-badge" id="typeDisplay">성격 분석 중...</div>
+    </div>
+    
+    <div class="main">
+        <div class="preview-area">
+            <div id="canvas-container"></div>
+        </div>
+        
+        <div class="controls-area">
+            <div class="ai-status">
+                <h3>🤖 AI 디자이너</h3>
+                <p class="ai-thinking" id="aiThinking">당신의 성격을 분석하고 최적의 아바타를 설계하는 중...</p>
+                <div class="trait-list" id="traitList"></div>
+            </div>
+            
+            <button class="btn" onclick="regenerateAvatar()">✨ AI가 다시 디자인</button>
+            <button class="btn btn-secondary" onclick="exportAvatar()">💾 아바타 저장</button>
+        </div>
+    </div>
+
+    <script>
+        // 성격 타입별 설정
+        const personalityTypes = {
+            'BABB': {
+                name: 'Visionary',
+                color: 0x00ff88,
+                traits: ['대담한', '실행력', '창의적', '선구자'],
+                shape: 'sharp'
+            },
+            'BABC': {
+                name: 'Connector', 
+                color: 0x00ccff,
+                traits: ['공감능력', '협업', '조화로운', '연결자'],
+                shape: 'round'
+            },
+            'BABD': {
+                name: 'Creator',
+                color: 0x9b59b6,
+                traits: ['예술적', '자유로운', '혁신적', '창조자'],
+                shape: 'artistic'
+            },
+            'BACD': {
+                name: 'Analyst',
+                color: 0x3498db,
+                traits: ['논리적', '정확한', '체계적', '분석가'],
+                shape: 'precise'
+            }
+        };
+        
+        let scene, camera, renderer, character;
+        let currentType = 'BABB';
+        
+        function init() {
+            const container = document.getElementById('canvas-container');
+            
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x111111);
+            
+            camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 1000);
+            camera.position.set(0, 2, 5);
+            camera.lookAt(0, 1, 0);
+            
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            container.appendChild(renderer.domElement);
+            
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+            scene.add(ambientLight);
+            
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            directionalLight.position.set(5, 10, 5);
+            scene.add(directionalLight);
+            
+            // URL에서 타입 파라미터 가져오기
+            const params = new URLSearchParams(window.location.search);
+            currentType = params.get('type') || 'BABB';
+            
+            // AI 분석 시뮬레이션
+            simulateAIAnalysis();
+            
+            window.addEventListener('resize', onWindowResize);
+        }
+        
+        function simulateAIAnalysis() {
+            const type = personalityTypes[currentType] || personalityTypes['BABB'];
+            
+            document.getElementById('typeDisplay').textContent = `${currentType} — ${type.name}`;
+            
+            const steps = [
+                '성격 프로필 분석 중...',
+                '최적의 색상 조합 계산 중...',
+                '형태와 구조 설계 중...',
+                '아바타 생성 완료!'
+            ];
+            
+            let step = 0;
+            const interval = setInterval(() => {
+                if (step < steps.length) {
+                    document.getElementById('aiThinking').textContent = steps[step];
+                    step++;
+                } else {
+                    clearInterval(interval);
+                    showTraits(type.traits);
+                    createAvatar(type);
+                }
+            }, 800);
+        }
+        
+        function showTraits(traits) {
+            const container = document.getElementById('traitList');
+            container.innerHTML = traits.map(t => `<span class="trait">${t}</span>`).join('');
+        }
+        
+        function createAvatar(type) {
+            if (character) scene.remove(character);
+            
+            character = new THREE.Group();
+            
+            const material = new THREE.MeshLambertMaterial({ 
+                color: type.color,
+                emissive: type.color,
+                emissiveIntensity: 0.2
+            });
+            
+            // 헤드
+            const headGeo = type.shape === 'round' 
+                ? new THREE.SphereGeometry(0.6, 32, 32)
+                : new THREE.BoxGeometry(1, 1, 1);
+            const head = new THREE.Mesh(headGeo, material);
+            head.position.set(0, 2.2, 0);
+            character.add(head);
+            
+            // 바디
+            const bodyGeo = new THREE.BoxGeometry(1.2, 2, 0.8);
+            const body = new THREE.Mesh(bodyGeo, material);
+            body.position.set(0, 1, 0);
+            character.add(body);
+            
+            // 팔
+            const armGeo = new THREE.BoxGeometry(0.3, 1.5, 0.3);
+            const leftArm = new THREE.Mesh(armGeo, material);
+            leftArm.position.set(-0.9, 1.2, 0);
+            character.add(leftArm);
+            
+            const rightArm = new THREE.Mesh(armGeo, material);
+            rightArm.position.set(0.9, 1.2, 0);
+            character.add(rightArm);
+            
+            // 성격별 특수 요소
+            if (type.shape === 'artistic') {
+                // 예술적: 둥근 장식
+                const decor = new THREE.Mesh(
+                    new THREE.TorusGeometry(0.8, 0.1, 16, 100),
+                    material
+                );
+                decor.position.set(0, 2.5, 0);
+                character.add(decor);
+            }
+            
+            scene.add(character);
+            animate();
+        }
+        
+        function animate() {
+            requestAnimationFrame(animate);
+            if (character) {
+                character.rotation.y += 0.01;
+            }
+            renderer.render(scene, camera);
+        }
+        
+        function onWindowResize() {
+            const container = document.getElementById('canvas-container');
+            camera.aspect = container.clientWidth / container.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(container.clientWidth, container.clientHeight);
+        }
+        
+        function regenerateAvatar() {
+            const types = Object.keys(personalityTypes);
+            currentType = types[Math.floor(Math.random() * types.length)];
+            simulateAIAnalysis();
+        }
+        
+        function exportAvatar() {
+            renderer.render(scene, camera);
+            const dataURL = renderer.domElement.toDataURL('image/png');
+            const link = document.createElement('a');
+            link.download = `agentopia-avatar-${currentType}.png`;
+            link.href = dataURL;
+            link.click();
+        }
+        
+        init();
+    </script>
+</body>
+</html>

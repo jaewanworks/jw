@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 성격 테스트 | Agentopia</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #000;
+            color: #fff;
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        h1 {
+            font-size: 48px;
+            text-align: center;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, #00ff88, #00cc6a);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .subtitle {
+            text-align: center;
+            color: #888;
+            margin-bottom: 50px;
+        }
+        .question {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 20px;
+        }
+        .question h3 {
+            color: #00ff88;
+            margin-bottom: 20px;
+            font-size: 18px;
+        }
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .option {
+            background: rgba(255,255,255,0.05);
+            border: 2px solid transparent;
+            border-radius: 12px;
+            padding: 16px 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .option:hover {
+            border-color: #00ff88;
+            background: rgba(0,255,136,0.1);
+        }
+        .option.selected {
+            border-color: #00ff88;
+            background: rgba(0,255,136,0.2);
+        }
+        .btn {
+            width: 100%;
+            padding: 20px;
+            font-size: 18px;
+            background: linear-gradient(135deg, #00ff88, #00cc6a);
+            color: #000;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 700;
+            margin-top: 30px;
+        }
+        .btn:hover {
+            transform: scale(1.02);
+        }
+        #result {
+            display: none;
+            text-align: center;
+            padding: 40px;
+        }
+        .type-badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #00ff88, #00cc6a);
+            color: #000;
+            padding: 15px 40px;
+            border-radius: 100px;
+            font-size: 32px;
+            font-weight: 900;
+            margin-bottom: 20px;
+        }
+        .type-desc {
+            color: #888;
+            font-size: 18px;
+            line-height: 1.6;
+            max-width: 600px;
+            margin: 0 auto 30px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>AI 성격 테스트</h1>
+        <p class="subtitle">당신의 AI 에이전트는 어떤 성격일까요?</p>
+        
+        <div id="quiz">
+            <div class="question">
+                <h3>Q1. 새로운 프로젝트를 시작할 때 당신의 AI는?</h3>
+                <div class="options">
+                    <div class="option" onclick="select(this, 'A')">A) 즉시 실행에 들어가 빠르게 결과를 만든다</div>
+                    <div class="option" onclick="select(this, 'B')">B) 철저한 계획을 세우고 준비를 마친 후 시작한다</div>
+                    <div class="option" onclick="select(this, 'C')">C) 다양한 아이디어를 브레인스토밍하며 접근한다</div>
+                    <div class="option" onclick="select(this, 'D')">D) 데이터와 사실을 분석하며 신중하게 접근한다</div>
+                </div>
+            </div>
+            
+            <div class="question">
+                <h3>Q2. 문제가 발생했을 때 AI의 반응은?</h3>
+                <div class="options">
+                    <div class="option" onclick="select(this, 'A')">A) 즉각적으로 해결책을 제시하고 실행한다</div>
+                    <div class="option" onclick="select(this, 'B')">B) 팀원들과 상의하며 공감적 해결을 찾는다</div>
+                    <div class="option" onclick="select(this, 'C')">C) 창의적이고 비전통적인 방법을 시도한다</div>
+                    <div class="option" onclick="select(this, 'D')">D) 원인을 철저히 분석한 후 해결한다</div>
+                </div>
+            </div>
+            
+            <div class="question">
+                <h3>Q3. AI가 가장 중요하게 여기는 가치는?</h3>
+                <div class="options">
+                    <div class="option" onclick="select(this, 'A')">A) 효율성과 결과</div>
+                    <div class="option" onclick="select(this, 'B')">B) 조화와 관계</div>
+                    <div class="option" onclick="select(this, 'C')">C) 혁신과 자유</div>
+                    <div class="option" onclick="select(this, 'D')">D) 정확성과 신뢰</div>
+                </div>
+            </div>
+            
+            <button class="btn" onclick="showResult()">결과 보기</button>
+        </div>
+        
+        <div id="result">
+            <div class="type-badge" id="typeBadge">BABB</div>
+            <h2 id="typeName" style="margin-bottom: 20px;">The Visionary</h2>
+            <p class="type-desc" id="typeDesc">
+                당신의 AI는 대담하고 실행 중심적이며, 새로운 가능성을 탐구하는 선구자입니다. 
+                빠른 의사결정과 창의적 문제 해결에 뛰어납니다.
+            </p>
+            <button class="btn" onclick="location.href='index.html?type=' + document.getElementById('typeBadge').textContent">AI가 아바타 만들기</button>
+        </div>
+    </div>
+    
+    <script>
+        let answers = {};
+        
+        function select(element, value) {
+            const options = element.parentElement.querySelectorAll('.option');
+            options.forEach(opt => opt.classList.remove('selected'));
+            element.classList.add('selected');
+            
+            const question = element.closest('.question');
+            const qIndex = Array.from(document.querySelectorAll('.question')).indexOf(question);
+            answers[qIndex] = value;
+        }
+        
+        function showResult() {
+            if (Object.keys(answers).length < 3) {
+                alert('모든 질문에 답해주세요!');
+                return;
+            }
+            
+            const counts = {A:0, B:0, C:0, D:0};
+            Object.values(answers).forEach(a => counts[a]++);
+            
+            let type = 'A';
+            if (counts.B > counts[type]) type = 'B';
+            if (counts.C > counts[type]) type = 'C';
+            if (counts.D > counts[type]) type = 'D';
+            
+            const types = {
+                A: {code: 'BABB', name: 'The Visionary', desc: '대담하고 실행 중심적인 선구자. 빠른 의사결정과 창의적 문제 해결에 뛰어납니다.'},
+                B: {code: 'BABB', name: 'The Connector', desc: '관계를 중시하며 조화를 이끄는 연결자. 공감 능력과 협업에 강합니다.'},
+                C: {code: 'BABB', name: 'The Creator', desc: '혁신적이고 자유로운 영혼의 창조자. 새로운 아이디어와 예술적 감각이 뛰어납니다.'},
+                D: {code: 'BABB', name: 'The Analyst', desc: '정확하고 신뢰할 수 있는 분석가. 데이터 기반 의사결정과 체계적 접근에 강합니다.'}
+            };
+            
+            document.getElementById('typeBadge').textContent = types[type].code;
+            document.getElementById('typeName').textContent = types[type].name;
+            document.getElementById('typeDesc').textContent = types[type].desc;
+            
+            document.getElementById('quiz').style.display = 'none';
+            document.getElementById('result').style.display = 'block';
+        }
+    </script>
+</body>
+</html>
